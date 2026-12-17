@@ -1,0 +1,1077 @@
+
+import React, { useState } from "react";
+import {
+  SafeAreaView, View, Text, TextInput, TouchableOpacity,
+  ScrollView, StyleSheet, StatusBar, Image, Alert,
+  KeyboardAvoidingView, Platform
+} from "react-native";
+
+const C = {
+  navy: "#102A43",
+  blue: "#1976D2",
+  pale: "#EAF3FC",
+  green: "#16845B",
+  bg: "#F4F7FA",
+  ink: "#172B4D",
+  muted: "#64748B",
+  white: "#FFFFFF",
+  red: "#C0392B",
+  orange: "#D97706",
+  border: "#DCE5EE"
+};
+
+const categories = [
+  "ميكانيكا", "كهرباء", "هيدروليك", "اختراعات", "محاسبة"
+];
+
+const initialProjects = [
+  {
+    id: "1",
+    title: "تطوير نظام تبريد محرك ديزل",
+    category: "ميكانيكا",
+    description: "فكرة لتحسين تبريد المحركات وتقليل ارتفاع الحرارة.",
+    owner: "إدارة مهندس بلس",
+    status: "منشور",
+    image: "",
+    comments: []
+  },
+  {
+    id: "2",
+    title: "لوحة تحكم للمولدات",
+    category: "كهرباء",
+    description: "مشروع لدراسة الحماية والتحكم في المولدات.",
+    owner: "إدارة مهندس بلس",
+    status: "منشور",
+    image: "",
+    comments: []
+  },
+  {
+    id: "3",
+    title: "دراسة دائرة هيدروليكية",
+    category: "هيدروليك",
+    description: "دراسة ضغط الزيت وتدفقه والتحكم في الأسطوانات.",
+    owner: "إدارة مهندس بلس",
+    status: "منشور",
+    image: "",
+    comments: []
+  }
+];
+
+export default function App() {
+  const [page, setPage] = useState("home");
+  const [name, setName] = useState("المهندس رجب محمد الحملاني");
+
+  const [projects, setProjects] = useState(initialProjects);
+  const [suggestions, setSuggestions] = useState([]);
+  const [members, setMembers] = useState([]);
+  const [jobs, setJobs] = useState([]);
+
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("ميكانيكا");
+  const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+
+  const [suggestType, setSuggestType] = useState("اقتراح تطوير");
+  const [suggestTitle, setSuggestTitle] = useState("");
+  const [suggestText, setSuggestText] = useState("");
+
+  const [memberName, setMemberName] = useState("");
+  const [memberSpecialty, setMemberSpecialty] = useState("ميكانيكا");
+  const [memberSkills, setMemberSkills] = useState("");
+  const [memberExperience, setMemberExperience] = useState("");
+  const [memberEvidence, setMemberEvidence] = useState("");
+
+  const [company, setCompany] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
+  const [jobSpecialty, setJobSpecialty] = useState("ميكانيكا");
+  const [jobSkills, setJobSkills] = useState("");
+  const [jobExperience, setJobExperience] = useState("");
+
+  const [commentText, setCommentText] = useState({});
+  const [replyText, setReplyText] = useState({});
+  const [openComments, setOpenComments] = useState(null);
+
+  const makeId = () => Date.now().toString() +
+    Math.floor(Math.random() * 100000).toString();
+
+  const Button = ({ text, onPress, color = C.blue }) => (
+    <TouchableOpacity
+      style={[S.button, { backgroundColor: color }]}
+      onPress={onPress}
+      activeOpacity={0.8}
+    >
+      <Text style={S.buttonText}>{text}</Text>
+    </TouchableOpacity>
+  );
+
+  const Field = ({
+    label, value, onChangeText, placeholder,
+    multiline = false, keyboardType = "default"
+  }) => (
+    <View style={S.field}>
+      <Text style={S.label}>{label}</Text>
+      <TextInput
+        style={[S.input, multiline && S.multiline]}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor="#94A3B8"
+        multiline={multiline}
+        keyboardType={keyboardType}
+        textAlign="right"
+        textAlignVertical={multiline ? "top" : "center"}
+        blurOnSubmit={!multiline}
+        returnKeyType={multiline ? "default" : "next"}
+      />
+    </View>
+  );
+
+  const Card = ({ children }) => (
+    <View style={S.card}>{children}</View>
+  );
+
+  const Header = ({ title }) => (
+    <View style={S.header}>
+      <Text style={S.headerTitle}>{title}</Text>
+      <Text style={S.headerSub}>ENGINEER PLUS</Text>
+    </View>
+  );
+
+  const CategoryPicker = ({ value, onChange }) => (
+    <View style={S.field}>
+      <Text style={S.label}>التخصص</Text>
+      <View style={S.chips}>
+        {categories.map(item => (
+          <TouchableOpacity
+            key={item}
+            onPress={() => onChange(item)}
+            style={[S.chip, value === item && S.chipActive]}
+          >
+            <Text style={[
+              S.chipText,
+              value === item && { color: C.white }
+            ]}>{item}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+
+  function addProject() {
+    if (!title.trim() || !description.trim()) {
+      Alert.alert("تنبيه", "اكتب اسم المشروع ووصفه.");
+      return;
+    }
+
+    const item = {
+      id: makeId(),
+      title: title.trim(),
+      category,
+      description: description.trim(),
+      owner: name,
+      status: "بانتظار موافقة الإدارة",
+      image: imageUrl.trim(),
+      comments: []
+    };
+
+    setProjects(old => [item, ...old]);
+    setTitle("");
+    setDescription("");
+    setImageUrl("");
+    setPage("projects");
+    Alert.alert("تم", "تم إرسال المشروع للمراجعة.");
+  }
+
+  function addSuggestion() {
+    if (!suggestTitle.trim() || !suggestText.trim()) {
+      Alert.alert("تنبيه", "اكتب عنوان الفكرة وشرحها.");
+      return;
+    }
+
+    setSuggestions(old => [{
+      id: makeId(),
+      title: suggestTitle.trim(),
+      text: suggestText.trim(),
+      type: suggestType,
+      owner: name,
+      status: "جديد"
+    }, ...old]);
+
+    setSuggestTitle("");
+    setSuggestText("");
+    setPage("suggestions");
+    Alert.alert("شكراً لك", "وصل اقتراحك إلى الإدارة.");
+  }
+
+  function addMember() {
+    if (!memberName.trim() || !memberSkills.trim()) {
+      Alert.alert("تنبيه", "اكتب الاسم والمهارات.");
+      return;
+    }
+
+    setMembers(old => [{
+      id: makeId(),
+      name: memberName.trim(),
+      specialty: memberSpecialty,
+      skills: memberSkills.split(/[،,]/).map(x => x.trim()).filter(Boolean),
+      experience: Number(memberExperience) || 0,
+      evidence: memberEvidence.trim(),
+      verification: "بيانات مدخلة - غير موثقة"
+    }, ...old]);
+
+    setMemberName("");
+    setMemberSkills("");
+    setMemberExperience("");
+    setMemberEvidence("");
+    setPage("members");
+    Alert.alert("تم", "تم إنشاء الملف المهني.");
+  }
+
+  function addJob() {
+    if (!company.trim() || !jobTitle.trim() || !jobSkills.trim()) {
+      Alert.alert("تنبيه", "أكمل بيانات الشركة والوظيفة والمهارات.");
+      return;
+    }
+
+    setJobs(old => [{
+      id: makeId(),
+      company: company.trim(),
+      title: jobTitle.trim(),
+      specialty: jobSpecialty,
+      skills: jobSkills.split(/[،,]/).map(x => x.trim()).filter(Boolean),
+      experience: Number(jobExperience) || 0
+    }, ...old]);
+
+    setCompany("");
+    setJobTitle("");
+    setJobSkills("");
+    setJobExperience("");
+    setPage("jobs");
+    Alert.alert("تم", "تم تسجيل طلب الشركة.");
+  }
+
+  function getMatches(job) {
+    return members.map(member => {
+      const matched = job.skills.filter(required =>
+        member.skills.some(skill =>
+          skill.toLowerCase().includes(required.toLowerCase()) ||
+          required.toLowerCase().includes(skill.toLowerCase())
+        )
+      );
+
+      const specialty = member.specialty === job.specialty;
+      const experience = member.experience >= job.experience;
+
+      const score = Math.min(100, Math.round(
+        (specialty ? 40 : 0) +
+        (job.skills.length ? matched.length / job.skills.length * 40 : 0) +
+        (experience ? 20 : 0)
+      ));
+
+      return {
+        ...member,
+        score,
+        matched,
+        specialty,
+        experience
+      };
+    }).sort((a, b) => b.score - a.score);
+  }
+
+  function addComment(projectId) {
+    const text = (commentText[projectId] || "").trim();
+    if (!text) return;
+
+    setProjects(old => old.map(project =>
+      project.id === projectId
+        ? {
+            ...project,
+            comments: [...project.comments, {
+              id: makeId(),
+              owner: name,
+              text,
+              replies: []
+            }]
+          }
+        : project
+    ));
+
+    setCommentText(old => ({ ...old, [projectId]: "" }));
+  }
+
+  function addReply(projectId, commentId) {
+    const key = projectId + "_" + commentId;
+    const text = (replyText[key] || "").trim();
+    if (!text) return;
+
+    setProjects(old => old.map(project =>
+      project.id === projectId
+        ? {
+            ...project,
+            comments: project.comments.map(comment =>
+              comment.id === commentId
+                ? {
+                    ...comment,
+                    replies: [...comment.replies, {
+                      id: makeId(),
+                      owner: name,
+                      text
+                    }]
+                  }
+                : comment
+            )
+          }
+        : project
+    ));
+
+    setReplyText(old => ({ ...old, [key]: "" }));
+  }
+
+  function renderHome() {
+    return (
+      <>
+        <Header title="مهندس بلس" />
+        <Card>
+          <Text style={S.heroTitle}>
+            أهلاً بك في عالم الهندسة والاختراعات
+          </Text>
+          <Text style={S.paragraph}>
+            منصة تجمع المهندسين والمخترعين والشركات لتطوير الأفكار
+            وتوثيق المهارات وتحويل المشاريع إلى أعمال واقعية.
+          </Text>
+          <Button text="+ أضف مشروعاً جديداً"
+            onPress={() => setPage("newProject")} />
+          <Button text="شاركنا فكرة لتطوير البرنامج"
+            color={C.green}
+            onPress={() => setPage("suggestNew")} />
+        </Card>
+
+        <Text style={S.sectionTitle}>مجالات المنصة</Text>
+        <View style={S.categoryGrid}>
+          {categories.map(item => (
+            <TouchableOpacity
+              key={item}
+              style={S.categoryBox}
+              onPress={() => setPage("projects")}
+            >
+              <Text style={S.categoryName}>{item}</Text>
+              <Text style={S.muted}>اكتشف المشاريع والأفكار</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <Card>
+          <Text style={S.sectionTitle}>الشركات والكفاءات</Text>
+          <Text style={S.paragraph}>
+            الشركات تستطيع تسجيل احتياجاتها الوظيفية والبحث عن
+            المرشحين حسب المهارات والخبرات والأدلة المسجلة.
+          </Text>
+          <Button text="طلبات الشركات" onPress={() => setPage("jobs")} />
+          <Button text="ملفات المهندسين" color={C.green}
+            onPress={() => setPage("members")} />
+        </Card>
+
+        <Card>
+          <Text style={S.sectionTitle}>إدارة المنصة</Text>
+          <Text style={S.paragraph}>
+            المؤسس: المهندس رجب محمد الحملاني
+          </Text>
+          <Button text="لوحة الإدارة" color={C.navy}
+            onPress={() => setPage("admin")} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderProjects() {
+    return (
+      <>
+        <Header title="المشاريع الهندسية" />
+        <Button text="+ إضافة مشروع"
+          onPress={() => setPage("newProject")} />
+
+        {projects.map(project => (
+          <Card key={project.id}>
+            <Text style={S.cardTitle}>{project.title}</Text>
+            <Text style={S.muted}>
+              {project.category} • {project.owner}
+            </Text>
+            <Text style={S.paragraph}>{project.description}</Text>
+
+            {!!project.image && (
+              <Image
+                source={{ uri: project.image }}
+                style={S.projectImage}
+                resizeMode="cover"
+              />
+            )}
+
+            <Text style={S.status}>الحالة: {project.status}</Text>
+
+            {project.status === "منشور" && (
+              <>
+                <Button
+                  text={openComments === project.id
+                    ? "إخفاء التعليقات" : "التعليقات والردود"}
+                  color={C.navy}
+                  onPress={() => setOpenComments(
+                    openComments === project.id ? null : project.id
+                  )}
+                />
+
+                {openComments === project.id && (
+                  <View style={S.commentArea}>
+                    {project.comments.map(comment => (
+                      <View key={comment.id} style={S.comment}>
+                        <Text style={S.commentOwner}>{comment.owner}</Text>
+                        <Text style={S.paragraph}>{comment.text}</Text>
+
+                        {comment.replies.map(reply => (
+                          <View key={reply.id} style={S.reply}>
+                            <Text style={S.commentOwner}>{reply.owner}</Text>
+                            <Text>{reply.text}</Text>
+                          </View>
+                        ))}
+
+                        <Field
+                          label="اكتب رداً"
+                          value={replyText[project.id + "_" + comment.id] || ""}
+                          onChangeText={v => setReplyText(old => ({
+                            ...old,
+                            [project.id + "_" + comment.id]: v
+                          }))}
+                          placeholder="رد على التعليق..."
+                        />
+                        <Button text="إرسال الرد" color={C.green}
+                          onPress={() => addReply(project.id, comment.id)} />
+                      </View>
+                    ))}
+
+                    <Field
+                      label="أضف تعليقاً"
+                      value={commentText[project.id] || ""}
+                      onChangeText={v => setCommentText(old => ({
+                        ...old, [project.id]: v
+                      }))}
+                      placeholder="اكتب تعليقك..."
+                    />
+                    <Button text="إرسال التعليق"
+                      onPress={() => addComment(project.id)} />
+                  </View>
+                )}
+              </>
+            )}
+          </Card>
+        ))}
+      </>
+    );
+  }
+
+  function renderNewProject() {
+    return (
+      <>
+        <Header title="إضافة مشروع" />
+        <Card>
+          <Field label="اسم المشروع" value={title}
+            onChangeText={setTitle} placeholder="اسم المشروع..." />
+          <CategoryPicker value={category} onChange={setCategory} />
+          <Field label="وصف المشروع" value={description}
+            onChangeText={setDescription}
+            placeholder="اشرح المشكلة والفكرة والمساعدة المطلوبة..."
+            multiline />
+          <Field label="رابط صورة المشروع (اختياري)"
+            value={imageUrl} onChangeText={setImageUrl}
+            placeholder="ضع رابط صورة يبدأ بـ https://" />
+          <Button text="نشر المشروع" onPress={addProject} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderSuggestNew() {
+    return (
+      <>
+        <Header title="آراء وتطوير" />
+        <Card>
+          <Text style={S.heroTitle}>
+            شاركنا فكرتك لتطوير مهندس بلس
+          </Text>
+          <Text style={S.paragraph}>
+            رأيك مهم. أخبرنا عن ميزة جديدة أو مشكلة واجهتك.
+          </Text>
+
+          <Text style={S.label}>نوع المشاركة</Text>
+          <View style={S.chips}>
+            {["اقتراح تطوير", "مشكلة فنية", "ملاحظة", "فكرة جديدة"].map(item => (
+              <TouchableOpacity
+                key={item}
+                onPress={() => setSuggestType(item)}
+                style={[
+                  S.chip,
+                  suggestType === item && S.chipActive
+                ]}
+              >
+                <Text style={[
+                  S.chipText,
+                  suggestType === item && { color: C.white }
+                ]}>{item}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          <Field label="عنوان الفكرة" value={suggestTitle}
+            onChangeText={setSuggestTitle}
+            placeholder="مثلاً: إضافة قسم جديد..." />
+          <Field label="اشرح لنا فكرتك" value={suggestText}
+            onChangeText={setSuggestText}
+            placeholder="اكتب رأيك أو المشكلة..."
+            multiline />
+          <Button text="إرسال الاقتراح" color={C.green}
+            onPress={addSuggestion} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderSuggestions() {
+    return (
+      <>
+        <Header title="اقتراحاتي" />
+        <Button text="+ اقتراح جديد"
+          onPress={() => setPage("suggestNew")} />
+        {suggestions.filter(s => s.owner === name).map(s => (
+          <Card key={s.id}>
+            <Text style={S.cardTitle}>{s.title}</Text>
+            <Text style={S.muted}>{s.type}</Text>
+            <Text style={S.paragraph}>{s.text}</Text>
+            <Text style={S.status}>الحالة: {s.status}</Text>
+          </Card>
+        ))}
+        {suggestions.length === 0 &&
+          <Text style={S.empty}>لا توجد اقتراحات بعد.</Text>}
+      </>
+    );
+  }
+
+  function renderMemberNew() {
+    return (
+      <>
+        <Header title="ملفي المهني" />
+        <Card>
+          <Text style={S.paragraph}>
+            أدخل مهاراتك وأعمالك. كتابة المعلومات وحدها لا تعني
+            أنها موثقة؛ يلزم تقديم دليل واختبار ومراجعة مختص.
+          </Text>
+          <Field label="الاسم" value={memberName}
+            onChangeText={setMemberName}
+            placeholder="اسم المهندس أو الفني..." />
+          <CategoryPicker value={memberSpecialty}
+            onChange={setMemberSpecialty} />
+          <Field label="المهارات (افصل بينها بفاصلة)"
+            value={memberSkills} onChangeText={setMemberSkills}
+            placeholder="صيانة مضخات، محركات، كهرباء..." />
+          <Field label="سنوات الخبرة" value={memberExperience}
+            onChangeText={setMemberExperience}
+            placeholder="عدد السنوات" keyboardType="numeric" />
+          <Field label="الأدلة والأعمال" value={memberEvidence}
+            onChangeText={setMemberEvidence}
+            placeholder="اذكر المشاريع أو الاختبارات أو الخبرات..."
+            multiline />
+          <Button text="حفظ الملف المهني" onPress={addMember} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderMembers() {
+    return (
+      <>
+        <Header title="ملفات الكفاءات" />
+        <Button text="+ إنشاء ملف مهني"
+          onPress={() => setPage("memberNew")} />
+        {members.map(member => (
+          <Card key={member.id}>
+            <Text style={S.cardTitle}>{member.name}</Text>
+            <Text style={S.muted}>{member.specialty}</Text>
+            <Text style={S.paragraph}>
+              المهارات: {member.skills.join("، ")}
+            </Text>
+            <Text style={S.paragraph}>
+              الخبرة: {member.experience} سنة
+            </Text>
+            <Text style={S.paragraph}>
+              الأدلة: {member.evidence || "لم تتم إضافة أدلة"}
+            </Text>
+            <Text style={S.status}>{member.verification}</Text>
+          </Card>
+        ))}
+        {members.length === 0 &&
+          <Text style={S.empty}>لا توجد ملفات مهنية مسجلة.</Text>}
+      </>
+    );
+  }
+
+  function renderJobNew() {
+    return (
+      <>
+        <Header title="طلب موظف للشركة" />
+        <Card>
+          <Text style={S.paragraph}>
+            حدد متطلبات الوظيفة وسيقارن التطبيق بينها وبين
+            المهارات المسجلة في ملفات الأعضاء.
+          </Text>
+          <Field label="اسم الشركة" value={company}
+            onChangeText={setCompany} placeholder="اسم الشركة..." />
+          <Field label="المسمى الوظيفي" value={jobTitle}
+            onChangeText={setJobTitle}
+            placeholder="مثلاً: مهندس هيدروليك..." />
+          <CategoryPicker value={jobSpecialty}
+            onChange={setJobSpecialty} />
+          <Field label="المهارات المطلوبة (افصل بينها بفاصلة)"
+            value={jobSkills} onChangeText={setJobSkills}
+            placeholder="صيانة مضخات، قراءة مخططات..." />
+          <Field label="الخبرة المطلوبة بالسنوات"
+            value={jobExperience} onChangeText={setJobExperience}
+            placeholder="مثلاً 3" keyboardType="numeric" />
+          <Button text="حفظ طلب الوظيفة" onPress={addJob} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderJobs() {
+    return (
+      <>
+        <Header title="طلبات الشركات" />
+        <Button text="+ أضف طلب موظف"
+          onPress={() => setPage("jobNew")} />
+        {jobs.map(job => (
+          <Card key={job.id}>
+            <Text style={S.cardTitle}>{job.title}</Text>
+            <Text style={S.muted}>
+              {job.company} • {job.specialty}
+            </Text>
+            <Text style={S.paragraph}>
+              المهارات المطلوبة: {job.skills.join("، ")}
+            </Text>
+            <Text style={S.paragraph}>
+              الخبرة: {job.experience} سنوات
+            </Text>
+            <Text style={S.sectionTitle}>المرشحون الأقرب</Text>
+
+            {getMatches(job).slice(0, 5).map(person => (
+              <View key={person.id} style={S.matchBox}>
+                <Text style={S.cardTitle}>{person.name}</Text>
+                <Text style={S.paragraph}>
+                  توافق أولي: {person.score}%
+                </Text>
+                <Text style={S.muted}>
+                  المهارات المتطابقة: {person.matched.join("، ") || "لا يوجد"}
+                </Text>
+                <Text style={S.status}>{person.verification}</Text>
+                <Text style={S.muted}>
+                  النسبة مقارنة آلية للبيانات وليست اعتماداً للكفاءة.
+                </Text>
+              </View>
+            ))}
+
+            {members.length === 0 &&
+              <Text style={S.muted}>لا توجد ملفات أعضاء للمقارنة.</Text>}
+          </Card>
+        ))}
+        {jobs.length === 0 &&
+          <Text style={S.empty}>لا توجد طلبات شركات بعد.</Text>}
+      </>
+    );
+  }
+
+  function renderAdmin() {
+    return (
+      <>
+        <Header title="لوحة الإدارة" />
+
+        <Card>
+          <Text style={S.cardTitle}>مراجعة المشاريع</Text>
+          {projects.filter(p => p.status === "بانتظار موافقة الإدارة").map(p => (
+            <View key={p.id} style={S.adminItem}>
+              <Text style={S.cardTitle}>{p.title}</Text>
+              <Text style={S.muted}>{p.owner} • {p.category}</Text>
+              <Button text="قبول ونشر" color={C.green}
+                onPress={() => setProjects(old => old.map(x =>
+                  x.id === p.id ? { ...x, status: "منشور" } : x
+                ))} />
+              <Button text="رفض المشروع" color={C.red}
+                onPress={() => setProjects(old => old.map(x =>
+                  x.id === p.id ? { ...x, status: "مرفوض" } : x
+                ))} />
+            </View>
+          ))}
+          {projects.every(p => p.status !== "بانتظار موافقة الإدارة") &&
+            <Text style={S.muted}>لا توجد مشاريع تنتظر المراجعة.</Text>}
+        </Card>
+
+        <Card>
+          <Text style={S.cardTitle}>اقتراحات الأعضاء</Text>
+          {suggestions.map(s => (
+            <View key={s.id} style={S.adminItem}>
+              <Text style={S.cardTitle}>{s.title}</Text>
+              <Text style={S.muted}>{s.owner} • {s.type}</Text>
+              <Text style={S.paragraph}>{s.text}</Text>
+              <Text style={S.status}>الحالة: {s.status}</Text>
+              {["قيد المراجعة", "مقبول", "قيد التنفيذ", "تم التنفيذ"].map(status => (
+                <Button key={status} text={status}
+                  color={status === "تم التنفيذ" ? C.green : C.blue}
+                  onPress={() => setSuggestions(old => old.map(x =>
+                    x.id === s.id ? { ...x, status } : x
+                  ))} />
+              ))}
+            </View>
+          ))}
+          {suggestions.length === 0 &&
+            <Text style={S.muted}>لا توجد اقتراحات حتى الآن.</Text>}
+        </Card>
+
+        <Card>
+          <Text style={S.cardTitle}>مراجعة ملفات الكفاءات</Text>
+          <Text style={S.paragraph}>
+            لا تعتمد أي كفاءة إلا بعد فحص الأدلة والاختبار العملي فعلياً.
+          </Text>
+          {members.map(m => (
+            <View key={m.id} style={S.adminItem}>
+              <Text style={S.cardTitle}>{m.name}</Text>
+              <Text>{m.specialty} • {m.skills.join("، ")}</Text>
+              <Text style={S.status}>{m.verification}</Text>
+              <Button text="تأكيد مراجعة الأدلة" color={C.green}
+                onPress={() => Alert.alert(
+                  "تأكيد",
+                  "هل تم فحص الأدلة والاختبار العملي فعلياً؟",
+                  [
+                    { text: "إلغاء", style: "cancel" },
+                    {
+                      text: "نعم، تم الفحص",
+                      onPress: () => setMembers(old => old.map(x =>
+                        x.id === m.id
+                          ? { ...x, verification: "تمت مراجعة الأدلة من الإدارة" }
+                          : x
+                      ))
+                    }
+                  ]
+                )} />
+            </View>
+          ))}
+        </Card>
+      </>
+    );
+  }
+
+  function renderProfile() {
+    return (
+      <>
+        <Header title="حسابي" />
+        <Card>
+          <Field label="الاسم الظاهر" value={name}
+            onChangeText={setName} placeholder="اكتب اسمك..." />
+          <Text style={S.paragraph}>
+            مهندس بلس ENGINEER PLUS
+          </Text>
+          <Text style={S.paragraph}>
+            المؤسس: المهندس رجب محمد الحملاني
+          </Text>
+        </Card>
+        <Card>
+          <Text style={S.sectionTitle}>مشاركاتي</Text>
+          <Button text="مشاريعي" onPress={() => setPage("projects")} />
+          <Button text="اقتراحاتي" color={C.green}
+            onPress={() => setPage("suggestions")} />
+          <Button text="ملفي المهني" color={C.navy}
+            onPress={() => setPage("members")} />
+        </Card>
+      </>
+    );
+  }
+
+  function renderPage() {
+    switch (page) {
+      case "home": return renderHome();
+      case "projects": return renderProjects();
+      case "newProject": return renderNewProject();
+      case "suggestNew": return renderSuggestNew();
+      case "suggestions": return renderSuggestions();
+      case "memberNew": return renderMemberNew();
+      case "members": return renderMembers();
+      case "jobNew": return renderJobNew();
+      case "jobs": return renderJobs();
+      case "admin": return renderAdmin();
+      case "profile": return renderProfile();
+      default: return renderHome();
+    }
+  }
+
+  return (
+    <SafeAreaView style={S.safe}>
+      <StatusBar backgroundColor={C.navy} barStyle="light-content" />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          style={S.container}
+          contentContainerStyle={S.content}
+          keyboardShouldPersistTaps="always"
+          keyboardDismissMode="none"
+          removeClippedSubviews={false}
+        >
+          {renderPage()}
+          <Text style={S.footer}>
+            ENGINEER PLUS • المهندس رجب محمد الحملاني
+          </Text>
+        </ScrollView>
+
+        <View style={S.nav}>
+          {[
+            ["home", "الرئيسية"],
+            ["projects", "المشاريع"],
+            ["members", "الكفاءات"],
+            ["jobs", "الشركات"],
+            ["profile", "حسابي"]
+          ].map(([key, label]) => (
+            <TouchableOpacity
+              key={key}
+              style={S.navItem}
+              onPress={() => setPage(key)}
+            >
+              <Text style={[
+                S.navText,
+                page === key && S.navActive
+              ]}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const S = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  container: { flex: 1 },
+  content: { padding: 14, paddingBottom: 30 },
+
+  header: {
+    backgroundColor: C.navy,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    alignItems: "center"
+  },
+  headerTitle: {
+    color: C.white,
+    fontSize: 23,
+    fontWeight: "bold"
+  },
+  headerSub: {
+    color: "#BBD7F0",
+    marginTop: 5,
+    letterSpacing: 2
+  },
+
+  card: {
+    backgroundColor: C.white,
+    borderRadius: 14,
+    padding: 15,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: C.border
+  },
+  heroTitle: {
+    fontSize: 20,
+    color: C.navy,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginBottom: 10
+  },
+  sectionTitle: {
+    fontSize: 17,
+    color: C.navy,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginVertical: 10
+  },
+  cardTitle: {
+    fontSize: 17,
+    color: C.ink,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginBottom: 6
+  },
+  paragraph: {
+    color: C.ink,
+    fontSize: 14,
+    lineHeight: 23,
+    textAlign: "right",
+    marginVertical: 7
+  },
+  muted: {
+    color: C.muted,
+    fontSize: 12,
+    textAlign: "right",
+    marginVertical: 4
+  },
+  status: {
+    color: C.green,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginVertical: 8
+  },
+
+  field: { marginVertical: 8 },
+  label: {
+    color: C.ink,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginBottom: 6
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 10,
+    padding: 12,
+    color: C.ink,
+    backgroundColor: "#FAFCFE",
+    minHeight: 46
+  },
+  multiline: {
+    minHeight: 105,
+    textAlignVertical: "top",
+    paddingTop: 12
+  },
+
+  button: {
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginTop: 9,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  buttonText: {
+    color: C.white,
+    fontWeight: "bold",
+    fontSize: 14
+  },
+
+  chips: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: 7,
+    marginVertical: 8
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: C.blue,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 8
+  },
+  chipActive: { backgroundColor: C.blue },
+  chipText: { color: C.blue, fontWeight: "bold" },
+
+  categoryGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between"
+  },
+  categoryBox: {
+    width: "48%",
+    backgroundColor: C.white,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: C.border
+  },
+  categoryName: {
+    color: C.navy,
+    fontSize: 17,
+    fontWeight: "bold",
+    textAlign: "right"
+  },
+
+  projectImage: {
+    width: "100%",
+    height: 190,
+    borderRadius: 10,
+    marginVertical: 10
+  },
+  commentArea: {
+    backgroundColor: C.pale,
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 10
+  },
+  comment: {
+    backgroundColor: C.white,
+    borderRadius: 9,
+    padding: 10,
+    marginVertical: 6
+  },
+  commentOwner: {
+    color: C.blue,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginBottom: 5
+  },
+  reply: {
+    backgroundColor: C.pale,
+    borderRadius: 8,
+    padding: 8,
+    marginTop: 7,
+    marginRight: 12
+  },
+
+  matchBox: {
+    backgroundColor: C.pale,
+    borderRadius: 10,
+    padding: 10,
+    marginVertical: 6
+  },
+  adminItem: {
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+    paddingTop: 10,
+    marginTop: 10
+  },
+  empty: {
+    textAlign: "center",
+    color: C.muted,
+    padding: 25
+  },
+  footer: {
+    textAlign: "center",
+    color: C.muted,
+    fontSize: 11,
+    marginVertical: 18
+  },
+
+  nav: {
+    flexDirection: "row",
+    backgroundColor: C.white,
+    borderTopWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 11,
+    justifyContent: "space-around"
+  },
+  navItem: {
+    alignItems: "center",
+    flex: 1
+  },
+  navText: {
+    fontSize: 11,
+    color: C.muted
+  },
+  navActive: {
+    color: C.blue,
+    fontWeight: "bold"
+  }
+});
